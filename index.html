@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Du Lịch Châu Mỹ Siêu Cấp</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+        :root {
+            --primary: #ff6b6b;
+            --secondary: #4ecdc4;
+            --text: #2d3436;
+            --bg-gradient: linear-gradient(135deg, #74ebd5 0%, #9face6 100%);
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        /* Khung Game Chính - Hiệu ứng kính mờ (Glassmorphism) */
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            border: 4px solid rgba(255, 255, 255, 0.8);
+            max-width: 650px;
+            width: 100%;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            animation: popIn 0.5s ease-out;
+        }
+
+        h1, h2, h3 { color: var(--primary); margin-top: 0; }
+
+        .hidden { display: none !important; }
+
+        /* Khung chọn Emoji */
+        .emoji-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 20px;
+            max-height: 140px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f1f2f6;
+            border-radius: 15px;
+            box-shadow: inset 0 3px 6px rgba(0,0,0,0.05);
+        }
+
+        .emoji-btn {
+            font-size: 28px;
+            background: white;
+            border: 2px solid #dfe6e9;
+            border-radius: 12px;
+            cursor: pointer;
+            padding: 5px 10px;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .emoji-btn:hover { transform: translateY(-3px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        
+        .emoji-btn.selected {
+            background: #ffeaa7;
+            border-color: #fdcb6e;
+            transform: scale(1.15);
+            box-shadow: 0 0 15px rgba(253, 203, 110, 0.5);
+        }
+
+        /* Ô nhập tên nổi bật */
+        input[type="text"] {
+            width: 90%;
+            padding: 15px;
+            font-size: 18px;
+            border: 3px solid var(--secondary);
+            border-radius: 50px;
+            margin-bottom: 20px;
+            outline: none;
+            text-align: center;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: 0.3s;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 4px 15px rgba(255,107,107,0.3);
+            transform: scale(1.02);
+        }
+
+        /* Các Nút Bấm */
+        button.action-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 5px;
+            transition: 0.3s;
+            font-family: inherit;
+            box-shadow: 0 5px 15px rgba(255,107,107,0.3);
+        }
+
+        button.action-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(255,107,107,0.5); }
+        button.action-btn.green { background: var(--secondary); box-shadow: 0 5px 15px rgba(78,205,196,0.3); }
+        button.action-btn.green:hover { box-shadow: 0 8px 20px rgba(78,205,196,0.5); }
+        button.action-btn.blue { background: #0984e3; width: 100%; margin-top: 15px; box-shadow: 0 5px 15px rgba(9,132,227,0.3); }
+
+        .player-list { margin-top: 20px; text-align: left; background: #f8f9fa; padding: 15px; border-radius: 15px; max-height: 150px; overflow-y: auto; }
+        .player-list ul { margin: 10px 0 0 0; padding-left: 20px; font-size: 16px; }
+
+        /* ---- KHU VỰC CHƠI GAME ---- */
+        .player-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #ffeaa7;
+            padding: 15px 20px;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        /* Khung Avatar Lớn (Điểm nhấn mới) */
+        .turn-highlight {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        .big-avatar {
+            font-size: 65px;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%);
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 25px rgba(255, 107, 107, 0.4);
+            border: 5px solid white;
+            animation: float 3s ease-in-out infinite;
+            margin-bottom: 10px;
+            line-height: 1;
+        }
+
+        .turn-name {
+            font-size: 24px;
+            font-weight: 900;
+            color: #d35400;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .question-box {
+            background: #f1f2f6;
+            padding: 30px 20px;
+            border-radius: 20px;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 5px 10px rgba(0,0,0,0.05);
+            transition: 0.3s;
+        }
+
+        .answer-btns { display: flex; gap: 15px; justify-content: center; }
+        .answer-btns button {
+            flex: 1; padding: 15px; font-size: 22px; font-weight: 900; border: none; border-radius: 15px; cursor: pointer; color: white; transition: 0.2s;
+            box-shadow: 0 5px 0px rgba(0,0,0,0.2);
+        }
+        .answer-btns button:active { transform: translateY(5px); box-shadow: 0 0px 0px rgba(0,0,0,0.2); }
+        .btn-true { background: #2ecc71; }
+        .btn-true:disabled { background: #95a5a6; cursor: not-allowed; box-shadow: none; transform: none;}
+        .btn-false { background: #e74c3c; }
+        .btn-false:disabled { background: #95a5a6; cursor: not-allowed; box-shadow: none; transform: none;}
+
+        .feedback { margin-top: 15px; font-size: 20px; font-weight: bold; min-height: 60px; padding: 10px; border-radius: 10px; }
+
+        /* Leaderboard */
+        .leaderboard-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #f1f2f6; margin-bottom: 10px; border-radius: 15px; font-size: 18px; font-weight: bold; }
+        .rank-1 { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); color: white; font-size: 24px; box-shadow: 0 5px 15px rgba(253, 160, 133, 0.4); transform: scale(1.05); margin-bottom: 15px;}
+        .rank-2 { background: #dcdde1; }
+        .rank-3 { background: #e1b12c; color: white; }
+
+        /* ----- ANIMATIONS ----- */
+        @keyframes float { 
+            0% { transform: translateY(0px); } 
+            50% { transform: translateY(-15px); } 
+            100% { transform: translateY(0px); } 
+        }
+        @keyframes popIn { 
+            0% { transform: scale(0.8); opacity: 0; } 
+            100% { transform: scale(1); opacity: 1; } 
+        }
+        @keyframes shake { 
+            0%, 100% { transform: translateX(0); } 
+            25% { transform: translateX(-10px) rotate(-5deg); } 
+            75% { transform: translateX(10px) rotate(5deg); } 
+        }
+        @keyframes bounceGlow {
+            0% { transform: scale(1); box-shadow: 0 0 0px rgba(46, 204, 113, 0); }
+            50% { transform: scale(1.05); box-shadow: 0 0 30px rgba(46, 204, 113, 0.8); background-color: #e8f8f5;}
+            100% { transform: scale(1); box-shadow: 0 0 10px rgba(46, 204, 113, 0.5); }
+        }
+        .anim-shake { animation: shake 0.5s ease-in-out; background-color: #fadbd8 !important; color: #c0392b;}
+        .anim-bounce { animation: bounceGlow 0.6s ease-out forwards; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="setup-screen">
+    <h1>🌍 Khám Phá Châu Mỹ ✈️</h1>
+    <p>Hãy tạo nhân vật độc quyền của bạn để bắt đầu hành trình!</p>
+    
+    <input type="text" id="player-name" placeholder="✍️ Nhập tên người chơi..." autocomplete="off">
+    
+    <h3>Chọn Nhân vật:</h3>
+    <div class="emoji-grid" id="characters"></div>
+
+    <h3>Chọn Phụ kiện:</h3>
+    <div class="emoji-grid" id="accessories"></div>
+
+    <button class="action-btn" onclick="addPlayer()">➕ Thêm Vào Đội</button>
+    <button class="action-btn green" onclick="startGame()">🚀 Bắt Đầu Game</button>
+
+    <div class="player-list" id="player-list">
+        <strong>Danh sách các nhà thám hiểm:</strong>
+        <ul id="list-ul"></ul>
+    </div>
+</div>
+
+<div class="container hidden" id="game-screen">
+    <div class="player-status">
+        <div id="question-counter" style="color: var(--primary);">Câu hỏi 1/20</div>
+        <div>
+            <span id="current-stars">⭐ 0</span> | 
+            <span id="current-hearts">❤️ 5</span>
+        </div>
+    </div>
+    
+    <div class="turn-highlight">
+        <div class="big-avatar" id="big-avatar">🐶👑</div>
+        <div class="turn-name" id="big-name">Lượt của: PLAYER 1</div>
+    </div>
+    
+    <div class="question-box" id="question-text">Đang tải câu hỏi...</div>
+    
+    <div class="answer-btns">
+        <button class="btn-true" onclick="answerQuestion(true)">✔️ ĐÚNG</button>
+        <button class="btn-false" onclick="answerQuestion(false)">❌ SAI</button>
+    </div>
+    
+    <div class="feedback" id="feedback-text"></div>
+    <button class="action-btn blue hidden" id="next-btn" onclick="nextTurn()">Tiếp tục hành trình ➡️</button>
+</div>
+
+<div class="container hidden" id="result-screen">
+    <h1 style="font-size: 32px; animation: float 3s infinite;">🏆 BẢNG VÀNG 🏆</h1>
+    <div id="leaderboard"></div>
+    <br>
+    <button class="action-btn green" onclick="location.reload()" style="width: 100%; padding: 15px; font-size: 20px;">🔄 Chơi Lại Từ Đầu</button>
+</div>
+
+<script>
+    const allCharacters = ['🐶','🦊','🦁','🐱','🐷','🐵','🐸','🐻','🐼','🐰','🐯','🐨','🐮','🐔','🐧','🦉','🦖','🐢','🦄','🦋','🐞','🐳','🐙'];
+    const allAccessories = ['🌸','🌷','🐙','🐳','🍌','🥨','🌈','🌟','👑','🧢','🎀','🕶️','🎒','🎩','🧣','🎧','🎸','🎈','🍔','💎','⚽','📱'];
+
+    const questionBank = [
+        { q: "Tượng Nữ thần Tự do nằm ở thủ đô Washington D.C của nước Mỹ.", a: false, exp: "Sai. Tượng Nữ thần Tự do nằm ở thành phố New York." },
+        { q: "Machu Picchu là một di tích nổi tiếng của người Inca nằm ở quốc gia Peru.", a: true, exp: "Đúng. Đây là một trong 7 kỳ quan thế giới mới." },
+        { q: "Thác Niagara là thác nước nổi tiếng nằm trên đường biên giới giữa Mỹ và Canada.", a: true, exp: "Đúng. Thác này thu hút hàng triệu du khách mỗi năm." },
+        { q: "Dòng sông Amazon huyền thoại chảy qua khu vực Bắc Mỹ.", a: false, exp: "Sai. Sông Amazon nằm trải dài qua nhiều quốc gia ở Nam Mỹ." },
+        { q: "Cancun là một thành phố biển du lịch nổi tiếng thế giới của đất nước Mexico.", a: true, exp: "Đúng. Cancun nổi tiếng với biển xanh cát trắng tuyệt đẹp." },
+        { q: "Tượng Chúa Cứu Thế khổng lồ nằm ở thành phố Rio de Janeiro, Brazil.", a: true, exp: "Đúng. Đây là biểu tượng du lịch vĩ đại của Brazil." },
+        { q: "Thành phố Las Vegas được mệnh danh là 'Thủ đô giải trí của thế giới'.", a: true, exp: "Đúng. Nơi đây luôn rực sáng và nổi tiếng với các khu nghỉ dưỡng, casino." },
+        { q: "Quần đảo Galapagos, nổi tiếng với hệ sinh thái độc đáo, thuộc sở hữu của Chile.", a: false, exp: "Sai. Quần đảo này thuộc chủ quyền của quốc gia Ecuador." },
+        { q: "Canada là quốc gia có diện tích lớn thứ hai trên thế giới (chỉ sau Nga).", a: true, exp: "Đúng. Canada chiếm phần lớn khu vực phía bắc của Bắc Mỹ." },
+        { q: "Hồ Titicaca ở Nam Mỹ là hồ nước ngọt có thể đi tàu thủy cao nhất thế giới.", a: true, exp: "Đúng. Hồ nằm lơ lửng trên dãy Andes, biên giới Peru và Bolivia." },
+        { q: "Vườn quốc gia Yellowstone ở Mỹ là vườn quốc gia đầu tiên trên thế giới.", a: true, exp: "Đúng. Yellowstone được thành lập vào năm 1872." },
+        { q: "Sa mạc Atacama ở Chile được ghi nhận là nơi khô hạn nhất trên thế giới.", a: true, exp: "Đúng. Có những khu vực ở đây hàng chục năm không hề có một giọt mưa." },
+        { q: "Kênh đào Panama là công trình nhân tạo nối liền Thái Bình Dương và Đại Tây Dương.", a: true, exp: "Đúng. Đây là tuyến đường thủy huyết mạch của du lịch và thương mại." },
+        { q: "Cầu Cổng Vàng (Golden Gate Bridge) biểu tượng của nước Mỹ nằm ở Los Angeles.", a: false, exp: "Sai. Cầu Cổng Vàng vĩ đại nằm ở thành phố San Francisco." },
+        { q: "Lễ hội Carnival ở Rio de Janeiro là một trong những lễ hội đường phố lớn nhất thế giới.", a: true, exp: "Đúng. Lễ hội rực rỡ này thu hút hàng triệu du khách đến Brazil mỗi năm." },
+        { q: "Walt Disney World Resort lớn nhất thế giới nằm ở bang California.", a: false, exp: "Sai. Tổ hợp khổng lồ này nằm ở Orlando, bang Florida." },
+        { q: "Dãy núi Andes là dãy núi dài nhất thế giới, nằm trải dài ở khu vực Nam Mỹ.", a: true, exp: "Đúng. Dãy núi này đi qua tận 7 quốc gia Nam Mỹ." },
+        { q: "Cuba là quốc gia nổi tiếng với xì gà và những chiếc xe ô tô cổ chạy trên phố.", a: true, exp: "Đúng. Đây là nét văn hóa du lịch đặc trưng không lẫn vào đâu được của Cuba." },
+        { q: "Quần đảo Hawaii là một tiểu bang của Mỹ nằm hoàn toàn ở Châu Âu.", a: false, exp: "Sai. Hawaii nằm giữa Thái Bình Dương." },
+        { q: "Salar de Uyuni ở Bolivia là cánh đồng muối lớn nhất thế giới.", a: true, exp: "Đúng. Khi có một lớp nước mỏng, nơi đây phản chiếu hoàn hảo bầu trời." }
+    ];
+
+    let players = [];
+    let selectedChar = allCharacters[0];
+    let selectedAcc = allAccessories[0];
+    let currentQuestions = [];
+    let questionIndex = 0;
+    let turnIndex = 0;
+
+    function renderEmojis() {
+        const charDiv = document.getElementById('characters');
+        allCharacters.forEach(char => {
+            const btn = document.createElement('button');
+            btn.className = char === selectedChar ? 'emoji-btn selected' : 'emoji-btn';
+            btn.innerText = char;
+            btn.onclick = () => selectChar(btn, char);
+            charDiv.appendChild(btn);
+        });
+
+        const accDiv = document.getElementById('accessories');
+        allAccessories.forEach(acc => {
+            const btn = document.createElement('button');
+            btn.className = acc === selectedAcc ? 'emoji-btn selected' : 'emoji-btn';
+            btn.innerText = acc;
+            btn.onclick = () => selectAcc(btn, acc);
+            accDiv.appendChild(btn);
+        });
+    }
+
+    function selectChar(btn, char) {
+        document.querySelectorAll('#characters .emoji-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedChar = char;
+    }
+
+    function selectAcc(btn, acc) {
+        document.querySelectorAll('#accessories .emoji-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedAcc = acc;
+    }
+
+    function addPlayer() {
+        const nameInput = document.getElementById('player-name');
+        const name = nameInput.value.trim();
+        
+        if (!name) {
+            alert("⚠️ Vui lòng nhập tên người chơi!");
+            nameInput.focus();
+            return;
+        }
+
+        players.push({ name: name, char: selectedChar, acc: selectedAcc, stars: 0, hearts: 5 });
+        nameInput.value = '';
+        updatePlayerList();
+        nameInput.focus(); // Tự động focus lại để nhập người tiếp theo cho lẹ
+    }
+
+    function updatePlayerList() {
+        const ul = document.getElementById('list-ul');
+        ul.innerHTML = '';
+        players.forEach(p => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span style="font-size: 20px;">${p.char}${p.acc}</span> <b>${p.name}</b>`;
+            ul.appendChild(li);
+        });
+    }
+
+    function shuffleArray(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    function startGame() {
+        if (players.length === 0) {
+            alert("⚠️ Cần ít nhất 1 người chơi để bắt đầu!");
+            return;
+        }
+        currentQuestions = shuffleArray([...questionBank]).slice(0, 20);
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        loadTurn();
+    }
+
+    function loadTurn() {
+        let activePlayers = players.filter(p => p.hearts > 0);
+        if (questionIndex >= 20 || activePlayers.length === 0) {
+            endGame();
+            return;
+        }
+
+        let p = players[turnIndex % players.length];
+        while (p.hearts <= 0) {
+            turnIndex++;
+            p = players[turnIndex % players.length];
+        }
+
+        // Cập nhật khung Avatar Khổng Lồ
+        document.getElementById('big-avatar').innerText = `${p.char}${p.acc}`;
+        document.getElementById('big-name').innerText = `LƯỢT CỦA: ${p.name}`;
+        
+        document.getElementById('current-stars').innerText = `⭐ ${p.stars}`;
+        document.getElementById('current-hearts').innerText = `❤️ ${p.hearts}`;
+        document.getElementById('question-counter').innerText = `🚩 Câu hỏi ${questionIndex + 1} / 20`;
+        
+        const qBox = document.getElementById('question-text');
+        qBox.innerText = currentQuestions[questionIndex].q;
+        qBox.className = 'question-box'; // Reset hiệu ứng cũ
+        
+        const btns = document.querySelectorAll('.answer-btns button');
+        btns.forEach(btn => btn.disabled = false);
+        
+        let feedback = document.getElementById('feedback-text');
+        feedback.innerText = '';
+        feedback.style.background = 'transparent';
+        
+        document.getElementById('next-btn').classList.add('hidden');
+    }
+
+    function answerQuestion(userAnswer) {
+        const btns = document.querySelectorAll('.answer-btns button');
+        btns.forEach(btn => btn.disabled = true);
+
+        let p = players[turnIndex % players.length];
+        let q = currentQuestions[questionIndex];
+        let feedback = document.getElementById('feedback-text');
+        let qBox = document.getElementById('question-text');
+
+        if (userAnswer === q.a) {
+            p.stars++;
+            qBox.classList.add('anim-bounce');
+            feedback.style.background = '#e8f8f5';
+            feedback.innerHTML = `<span style="color:#27ae60; font-size:24px;">🎉 CHÍNH XÁC! +1 ⭐</span><br><span style="font-size:16px; color:#2c3e50; font-weight:normal;">${q.exp}</span>`;
+            document.getElementById('current-stars').innerText = `⭐ ${p.stars}`;
+        } else {
+            p.hearts--;
+            qBox.classList.add('anim-shake');
+            feedback.style.background = '#fadbd8';
+            feedback.innerHTML = `<span style="color:#c0392b; font-size:24px;">💥 SAI RỒI! -1 ❤️</span><br><span style="font-size:16px; color:#2c3e50; font-weight:normal;">${q.exp}</span>`;
+            document.getElementById('current-hearts').innerText = `❤️ ${p.hearts}`;
+        }
+
+        document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function nextTurn() {
+        questionIndex++;
+        turnIndex++;
+        loadTurn();
+    }
+
+    function endGame() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        players.sort((a, b) => {
+            if (b.stars !== a.stars) return b.stars - a.stars;
+            return b.hearts - a.hearts;
+        });
+
+        const board = document.getElementById('leaderboard');
+        board.innerHTML = '';
+
+        players.forEach((p, index) => {
+            let rankClass = '';
+            let medal = '';
+            if (index === 0) { rankClass = 'rank-1'; medal = '👑'; }
+            else if (index === 1) { rankClass = 'rank-2'; medal = '🥈'; }
+            else if (index === 2) { rankClass = 'rank-3'; medal = '🥉'; }
+            else { medal = `🎗️ ${index + 1}.`; }
+
+            let item = document.createElement('div');
+            item.className = `leaderboard-item ${rankClass}`;
+            item.innerHTML = `
+                <div style="display:flex; align-items:center; gap: 10px;">
+                    <span style="font-size: 28px;">${medal}</span>
+                    <span style="font-size: 35px; background: rgba(255,255,255,0.5); border-radius: 50%; padding: 5px;">${p.char}${p.acc}</span> 
+                    <span>${p.name}</span>
+                </div>
+                <div>⭐ ${p.stars} <br> ❤️ ${p.hearts}</div>
+            `;
+            board.appendChild(item);
+        });
+    }
+
+    renderEmojis();
+
+</script>
+
+</body>
+</html>
